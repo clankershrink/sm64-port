@@ -27,12 +27,9 @@ struct Controller gControllers[3];
 struct SPTask *gGfxSPTask;
 #ifdef USE_SYSTEM_MALLOC
 struct AllocOnlyPool *gGfxAllocOnlyPool;
-Gfx *gDisplayListHeadInChunk;
-Gfx *gDisplayListEndInChunk;
-#else
+#endif
 Gfx *gDisplayListHead;
 u8 *gGfxPoolEnd;
-#endif
 struct GfxPool *gGfxPool;
 OSContStatus gControllerStatuses[4];
 OSContPad gControllerPads[4];
@@ -314,29 +311,15 @@ void rendering_init(void) {
 }
 #endif
 
-#ifdef USE_SYSTEM_MALLOC
-Gfx **alloc_next_dl(void) {
-    u32 size = 1000;
-    Gfx *new_chunk = alloc_only_pool_alloc(gGfxAllocOnlyPool, size * sizeof(Gfx));
-    gSPBranchList(gDisplayListHeadInChunk++, new_chunk);
-    gDisplayListHeadInChunk = new_chunk;
-    gDisplayListEndInChunk = new_chunk + size;
-    return &gDisplayListHeadInChunk;
-}
-#endif
-
 void config_gfx_pool(void) {
     gGfxPool = &gGfxPools[gGlobalTimer % GFX_NUM_POOLS];
     set_segment_base_addr(1, gGfxPool->buffer);
     gGfxSPTask = &gGfxPool->spTask;
 #ifdef USE_SYSTEM_MALLOC
-    gDisplayListHeadInChunk = gGfxPool->buffer;
-    gDisplayListEndInChunk = gDisplayListHeadInChunk + 1;
     alloc_only_pool_clear(gGfxAllocOnlyPool);
-#else
+#endif
     gDisplayListHead = gGfxPool->buffer;
     gGfxPoolEnd = (u8 *) (gGfxPool->buffer + GFX_POOL_SIZE);
-#endif
 }
 
 /** Handles vsync. */

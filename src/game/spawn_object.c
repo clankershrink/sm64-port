@@ -1,6 +1,7 @@
 #ifdef USE_SYSTEM_MALLOC
 #include <stdlib.h>
 #include <malloc.h>
+#include <string.h>
 #endif
 #include <PR/ultratypes.h>
 
@@ -98,6 +99,7 @@ struct Object *try_allocate_object(struct ObjectNode *destList, struct ObjectNod
         if (nextObj == NULL) {
             abort();
         }
+        memset(nextObj, 0, sizeof(struct Object));
         // Insert at end of destination list
         nextObj->prev = destList->prev;
         nextObj->next = destList;
