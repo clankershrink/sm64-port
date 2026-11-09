@@ -69,7 +69,7 @@ struct TextureHashmapNode {
 };
 static struct {
     struct TextureHashmapNode *hashmap[1024];
-    struct TextureHashmapNode pool[512];
+    struct TextureHashmapNode pool[2048];
     uint32_t pool_pos;
 } gfx_texture_cache;
 
@@ -163,13 +163,10 @@ static struct GfxWindowManagerAPI *gfx_wapi;
 static struct GfxRenderingAPI *gfx_rapi;
 
 static uint32_t gfx_hash_bytes(const uint8_t *data, uint32_t size) {
-    uint32_t hash = 2166136261U;
-
-    if (data == NULL) {
-        return hash;
-    }
-
-    for (uint32_t i = 0; i < size; i++) {
+    uint32_t hash = 2166136261U ^ (uint32_t)(uintptr_t)data ^ size;
+    if (data == NULL || size == 0) return hash;
+    uint32_t step = (size > 64) ? (size >> 4) : 1;
+    for (uint32_t i = 0; i < size; i += step) {
         hash ^= data[i];
         hash *= 16777619U;
     }
@@ -321,9 +318,10 @@ static bool gfx_texture_cache_lookup(int tile, struct TextureHashmapNode **n, co
 }
 
 static void import_texture_rgba16(int tile) {
-    uint8_t rgba32_buf[8192];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes / 2;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes / 2; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint16_t col16 = (rdp.loaded_texture[tile].addr[2 * i] << 8) | rdp.loaded_texture[tile].addr[2 * i + 1];
         uint8_t a = col16 & 1;
         uint8_t r = col16 >> 11;
@@ -338,19 +336,40 @@ static void import_texture_rgba16(int tile) {
     uint32_t width = rdp.texture_tile.line_size_bytes / 2;
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
+    if (rdp.texture_tile.lrs > 0 && rdp.texture_tile.lrt > 0) {
+        uint32_t tile_w = ((rdp.texture_tile.lrs - rdp.texture_tile.uls) >> G_TEXTURE_IMAGE_FRAC) + 1;
+        uint32_t tile_h = ((rdp.texture_tile.lrt - rdp.texture_tile.ult) >> G_TEXTURE_IMAGE_FRAC) + 1;
+        if (tile_w * tile_h * 2 == rdp.loaded_texture[tile].size_bytes) {
+            width = tile_w;
+            height = tile_h;
+        }
+    }
+
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 static void import_texture_rgba32(int tile) {
     uint32_t width = rdp.texture_tile.line_size_bytes / 2;
     uint32_t height = (rdp.loaded_texture[tile].size_bytes / 2) / rdp.texture_tile.line_size_bytes;
+
+    if (rdp.texture_tile.lrs > 0 && rdp.texture_tile.lrt > 0) {
+        uint32_t tile_w = ((rdp.texture_tile.lrs - rdp.texture_tile.uls) >> G_TEXTURE_IMAGE_FRAC) + 1;
+        uint32_t tile_h = ((rdp.texture_tile.lrt - rdp.texture_tile.ult) >> G_TEXTURE_IMAGE_FRAC) + 1;
+        if (tile_w * tile_h * 4 == rdp.loaded_texture[tile].size_bytes) {
+            width = tile_w;
+            height = tile_h;
+        }
+    }
+
     gfx_rapi->upload_texture(rdp.loaded_texture[tile].addr, width, height);
 }
 
 static void import_texture_ia4(int tile) {
-    uint8_t rgba32_buf[32768];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes * 2;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes * 2; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint8_t byte = rdp.loaded_texture[tile].addr[i / 2];
         uint8_t part = (byte >> (4 - (i % 2) * 4)) & 0xf;
         uint8_t intensity = part >> 1;
@@ -368,12 +387,14 @@ static void import_texture_ia4(int tile) {
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 static void import_texture_ia8(int tile) {
-    uint8_t rgba32_buf[16384];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint8_t intensity = rdp.loaded_texture[tile].addr[i] >> 4;
         uint8_t alpha = rdp.loaded_texture[tile].addr[i] & 0xf;
         uint8_t r = intensity;
@@ -389,12 +410,14 @@ static void import_texture_ia8(int tile) {
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 static void import_texture_ia16(int tile) {
-    uint8_t rgba32_buf[8192];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes / 2;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes / 2; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint8_t intensity = rdp.loaded_texture[tile].addr[2 * i];
         uint8_t alpha = rdp.loaded_texture[tile].addr[2 * i + 1];
         uint8_t r = intensity;
@@ -410,12 +433,14 @@ static void import_texture_ia16(int tile) {
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 static void import_texture_i4(int tile) {
-    uint8_t rgba32_buf[32768];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes * 2;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes * 2; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint8_t byte = rdp.loaded_texture[tile].addr[i / 2];
         uint8_t part = (byte >> (4 - (i % 2) * 4)) & 0xf;
         uint8_t intensity = part;
@@ -432,12 +457,14 @@ static void import_texture_i4(int tile) {
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 static void import_texture_i8(int tile) {
-    uint8_t rgba32_buf[16384];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint8_t intensity = rdp.loaded_texture[tile].addr[i];
         uint8_t r = intensity;
         uint8_t g = intensity;
@@ -452,13 +479,15 @@ static void import_texture_i8(int tile) {
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 
 static void import_texture_ci4(int tile) {
-    uint8_t rgba32_buf[32768];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes * 2;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes * 2; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint8_t byte = rdp.loaded_texture[tile].addr[i / 2];
         uint8_t idx = (byte >> (4 - (i % 2) * 4)) & 0xf;
         uint16_t col16 = (rdp.palette[idx * 2] << 8) | rdp.palette[idx * 2 + 1]; // Big endian load
@@ -476,12 +505,14 @@ static void import_texture_ci4(int tile) {
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 static void import_texture_ci8(int tile) {
-    uint8_t rgba32_buf[16384];
+    uint32_t num_pixels = rdp.loaded_texture[tile].size_bytes;
+    uint8_t *rgba32_buf = malloc(num_pixels * 4);
 
-    for (uint32_t i = 0; i < rdp.loaded_texture[tile].size_bytes; i++) {
+    for (uint32_t i = 0; i < num_pixels; i++) {
         uint8_t idx = rdp.loaded_texture[tile].addr[i];
         uint16_t col16 = (rdp.palette[idx * 2] << 8) | rdp.palette[idx * 2 + 1]; // Big endian load
         uint8_t a = col16 & 1;
@@ -498,6 +529,7 @@ static void import_texture_ci8(int tile) {
     uint32_t height = rdp.loaded_texture[tile].size_bytes / rdp.texture_tile.line_size_bytes;
 
     gfx_rapi->upload_texture(rgba32_buf, width, height);
+    free(rgba32_buf);
 }
 
 static void import_texture(int tile) {
@@ -1129,7 +1161,6 @@ static void gfx_dp_load_block(uint8_t tile, uint32_t uls, uint32_t ult, uint32_t
     }
     uint32_t size_bytes = (lrs + 1) << word_size_shift;
     rdp.loaded_texture[rdp.texture_to_load.tile_number].size_bytes = size_bytes;
-    assert(size_bytes <= 4096 && "bug: too big texture");
     rdp.loaded_texture[rdp.texture_to_load.tile_number].addr = rdp.texture_to_load.addr;
 
     rdp.textures_changed[rdp.texture_to_load.tile_number] = true;
@@ -1160,7 +1191,6 @@ static void gfx_dp_load_tile(uint8_t tile, uint32_t uls, uint32_t ult, uint32_t 
     uint32_t size_bytes = (((lrs >> G_TEXTURE_IMAGE_FRAC) + 1) * ((lrt >> G_TEXTURE_IMAGE_FRAC) + 1)) << word_size_shift;
     rdp.loaded_texture[rdp.texture_to_load.tile_number].size_bytes = size_bytes;
 
-    assert(size_bytes <= 4096 && "bug: too big texture");
     rdp.loaded_texture[rdp.texture_to_load.tile_number].addr = rdp.texture_to_load.addr;
     rdp.texture_tile.uls = uls;
     rdp.texture_tile.ult = ult;

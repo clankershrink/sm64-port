@@ -14,6 +14,9 @@ static void gfx_gx_wm_init(UNUSED const char *game_name, UNUSED bool start_in_fu
     VIDEO_SetBlack(true);
 
     rmode = VIDEO_GetPreferredMode(NULL);
+    if ((rmode->viTVMode >> 2) == VI_PAL) {
+        rmode = &TVEurgb60Hz480IntDf;
+    }
 
     // double-buffering
     framebuffer[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(rmode));
@@ -75,13 +78,6 @@ static void gfx_gx_wm_swap_buffers_begin(void)
 
     VIDEO_SetNextFramebuffer(framebuffer[fb]);
     VIDEO_Flush();
-    VIDEO_WaitVSync();
-    // Interlaced screens require two frames to update
-    if (rmode->viTVMode &VI_NON_INTERLACE) {
-        VIDEO_WaitVSync();
-    }
-
-    // 30FPS hack
     VIDEO_WaitVSync();
 }
 
