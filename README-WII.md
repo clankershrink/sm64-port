@@ -1,0 +1,75 @@
+# SM64 Wii — 60 FPS Port (Promo Mario / Vanilla Mario)
+
+Clean, source-only release branch (`wii-release`) of the Wii/GameCube SM64 port with **60 FPS interpolation**, **PAL60 60Hz support**, **camera fixes**, **GX texture-cache fixes**, and a build-time toggle between:
+
+- **Low Poly Promo Mario (`PROMO_MARIO=1`, default)** — 1528-vertex fan-modeled Promotional Render Mario with clean `32×32` textures.
+- **Vanilla N64 Mario (`PROMO_MARIO=0`)** — classic N64 Mario model extracted from your own ROM, still keeping all 60 FPS, PAL60, and camera improvements.
+
+> **Legal / Clean Repo Notice:** No copyrighted ROM files, ROM-extracted assets, Nintendo logos, or compiled `.dol` binaries are included in this repository or on GitHub Releases. You supply your own legally obtained ROM locally to build `boot.dol`.
+
+---
+
+## Quick Start ("Drop Your ROM & Click")
+
+### Step 1: Put your ROM in the repo folder
+Copy your own clean ROM (`.z64`, `.v64`, or `.n64` — **any byte-order works**, the builder converts `.v64`/`.n64` automatically and checks SHA-1) into the root of this folder (for example `baserom.us.z64`).
+
+Supported clean SHA-1 hashes (`us` / `eu` / `jp`):
+- `us`: `9bef1128717f958171a4afac3ed78ee2bb4e86ce`
+- `eu`: `4ac5721683d0e0b6bbb561b58a71740845dceea9`
+- `jp`: `8a20a5c83d6ceb0f0506cfc9fa20d8f438cafe51`
+
+### Step 2: Run the builder
+
+#### Option A — Windows (Double-Click via WSL or Docker Desktop)
+Double-click **`build-wii.bat`**.
+- Picks **Docker Desktop** automatically if running, otherwise launches **WSL**.
+- If your WSL distro doesn't have `devkitPPC` yet, the script offers to install everything automatically (or run `./build-wii.sh --install-deps` inside WSL).
+- When running from `/mnt/c/...` on WSL, `build-wii.sh` automatically stages into your Linux `$HOME/.cache/sm64-wii-build` ext4 directory for ~10× faster builds and copies `dist/` back to Windows.
+
+#### Option B — WSL / Ubuntu / Debian (One-Time Setup + Build)
+```bash
+git clone -b wii-release <REPO_URL>
+cd sm64-port
+# Put baserom.us.z64 here, then:
+./build-wii.sh --install-deps
+./build-wii.sh
+```
+
+#### Option C — Docker / Podman (Linux, macOS incl. Apple Silicon, Windows)
+```bash
+./build-wii.sh --backend docker --model promo   # or: vanilla / both
+```
+
+#### Manual `make` (for developers with `devkitPPC` installed)
+```bash
+make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=1   # Low Poly Promo Mario -> build/us_wii_promo/boot.dol
+make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=0   # Vanilla Mario         -> build/us_wii_vanilla/boot.dol
+```
+
+---
+
+## Installing on Your Wii / Dolphin
+The builder outputs ready-to-copy Homebrew Channel folders under `dist/`:
+- `dist/sm64-wii-promo60/apps/sm64/` (`boot.dol`, `meta.xml`, `icon.png`)
+- `dist/sm64-wii-vanilla60/apps/sm64/` (`boot.dol`, `meta.xml`, `icon.png`)
+
+1. Copy the **`apps`** folder from your chosen variant to the root of your Wii SD card (`SD:/apps/sm64/boot.dol`).
+2. Launch from **The Homebrew Channel** (or open `boot.dol` directly in Dolphin).
+
+---
+
+## What Changed vs `origin/wii`
+- **60 FPS Interpolation & VSync Unlock:** Removes the double-VSync 30 FPS lock in `gfx_gx_wm.c`, forces PAL60 (`TVEurgb60Hz480IntDf`) on PAL consoles, and adds 60 FPS frame interpolation (`rendering_graph_node.c`, `camera.c`, `envfx_*`, `screen_transition.c`, `paintings.c`, `ingame_menu.c`, `hud.c`, `intro_geo.c`).
+- **GX Texture Cache & Tile Bounds Fix (`gfx_pc.c`):** Expands texture cache pool (`512 -> 2048`), allocates dynamic RGBA16 conversion buffers, and uses tile bounds cleanly.
+- **Selectable Mario Model (`PROMO_MARIO=1/0`):** Cleanly separates `actors/mario_promo/` (1528 vtx Low Poly Promo Mario + 13 custom `32×32` textures) from upstream `actors/mario/` via `#ifdef PROMO_MARIO` in `actors/group0.c` and `actors/group0_geo.c`.
+- **Clean Repo & Custom Homebrew Icon:** Replaced Nintendo logo `wii/icon.png` with an original `128×48` pixel-art Homebrew icon, added CRLF/LF `.gitattributes` rules for Windows/WSL safety, and added `tools/prepare_rom.py` + `build-wii.sh` + `build-wii.bat`.
+
+---
+
+## Credits
+- Base decompilation: **n64decomp/sm64**
+- PC/Wii/GameCube port & Wii fixes: **mkst**, **PalindromicBreadLoaf**, and **sm64-port** contributors
+- **60 FPS patch / interpolation:** SM64 60 FPS patch contributors + **CLANKERSHRINK** Wii adaptations
+- **Low Poly Promo Mario (1528 vtx):** Promotional-render-inspired custom low-poly fan model & `32×32` textures (`actors/mario_promo/`)
+- **Wii Release Packaging & Builder:** **CLANKERSHRINK** (`wii-release`)

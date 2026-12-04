@@ -44,6 +44,7 @@
 
 # General project-specific ignores
 __pycache__/*
+**/__pycache__/
 doxygen/doxygen/*
 build/*
 *.dump
@@ -73,3 +74,14 @@ sm64config.txt
 !/sound/**/*custom*/**/*.aiff
 !/assets/**/*custom*.bin
 !/assets/**/*custom*/**/*.bin
+
+# Wii builds, local ROMs, and release bundles (never commit ROMs or .dol binaries)
+*.dol
+*.v64
+*.n64
+baserom.*
+/releases/
+/dist/
+
+# Clean fan-made Low Poly Promo Mario textures (not Nintendo ROM assets)
+!/actors/mario_promo/*.png

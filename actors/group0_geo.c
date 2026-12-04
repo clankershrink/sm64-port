@@ -15,4 +15,8 @@
 #include "sparkle/geo.inc.c"
 #include "water_splash/geo.inc.c"
 #include "sparkle_animation/geo.inc.c"
+#ifdef PROMO_MARIO
+#include "mario_promo/geo.inc.c"
+#else
 #include "mario/geo.inc.c"
+#endif

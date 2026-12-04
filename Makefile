@@ -24,6 +24,9 @@ TARGET_WEB ?= 0
 # Build for Nintendo Gamecube/Wii
 TARGET_WII ?= 1
 TARGET_GAMECUBE ?= 0
+# Mario model selection: 1 = Low Poly Promo Mario (1528 vtx), 0 = Vanilla N64 Mario
+PROMO_MARIO ?= 1
+PYTHON ?= python3
 # Compiler to use (ido or gcc)
 COMPILER ?= ido
 
@@ -184,7 +187,7 @@ ifneq ($(MAKECMDGOALS),distclean)
 # Make sure assets exist
 NOEXTRACT ?= 0
 ifeq ($(NOEXTRACT),0)
-DUMMY != ./extract_assets.py $(VERSION) >&2 || echo FAIL
+DUMMY != $(PYTHON) extract_assets.py $(VERSION) >&2 || echo FAIL
 ifeq ($(DUMMY),FAIL)
   $(error Failed to extract assets)
 endif
@@ -210,7 +213,11 @@ ifeq ($(TARGET_WEB),1)
   BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_web
 else
   ifeq ($(TARGET_GX),1)
-    BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_$(GX_PLATFORM)
+    ifeq ($(PROMO_MARIO),1)
+      BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_$(GX_PLATFORM)_promo
+    else
+      BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_$(GX_PLATFORM)_vanilla
+    endif
   else
     BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_pc
   endif
@@ -504,6 +511,9 @@ ifeq ($(TARGET_GX),1)
 endif
 
 PLATFORM_CFLAGS += -DNO_SEGMENTED_MEMORY -DUSE_SYSTEM_MALLOC
+ifeq ($(PROMO_MARIO),1)
+  PLATFORM_CFLAGS += -DPROMO_MARIO
+endif
 
 # Compiler and linker flags for graphics backend
 ifeq ($(ENABLE_OPENGL),1)
@@ -594,7 +604,7 @@ clean:
 
 distclean:
 	$(RM) -r $(BUILD_DIR_BASE)
-	./extract_assets.py --clean
+	$(PYTHON) extract_assets.py --clean
 
 test: $(ROM)
 	$(EMULATOR) $(EMU_FLAGS) $<

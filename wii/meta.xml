@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
- <app version="1">
-   <name>Super Mario 64</name>
-   <coder>mkst &amp; PalindromicBreadLoaf</coder>
-   <version>1.0</version>
-   <release_date>20260605</release_date>
-   <short_description>Super Mario 64 for Wii</short_description>
-   <long_description>Super Mario 64 Ported to Wii
-See https://github.com/mkst/sm64-port/tree/wii for more information.</long_description>
- </app>
+<app version="1">
+  <name>SM64 Wii (60 FPS)</name>
+  <coder>mkst, PalindromicBreadLoaf &amp; CLANKERSHRINK</coder>
+  <version>1.0-wii-60fps</version>
+  <release_date>20261204000000</release_date>
+  <short_description>60 FPS Wii port (Promo / Vanilla Mario)</short_description>
+  <long_description>Unofficial Wii port with 60 FPS interpolation, PAL60 60Hz support, camera &amp; GX texture-cache fixes, and selectable Low Poly Promo Mario (1528 vtx) or Vanilla Mario. Built locally from the user's own ROM copy.</long_description>
+</app>
