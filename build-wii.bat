@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 pushd "%~dp0"
 
 echo ============================================================
-echo   SM64 Wii 60FPS - Windows Builder (Docker or WSL)
+echo   SM64 Wii 60FPS - Windows Builder (MSYS2 / Docker / WSL)
 echo ============================================================
 echo.
 echo   1) Low Poly Promo Mario + 60 FPS  [recommended]
@@ -29,7 +29,21 @@ echo.
 echo Selected model: %MODEL%
 echo.
 
-REM Prefer Docker Desktop if running
+REM 1) Prefer canonical devkitPro MSYS2 (installed by official devkitProUpdater)
+set "MSYS_BASH="
+if exist "C:\devkitPro\msys2\usr\bin\bash.exe" set "MSYS_BASH=C:\devkitPro\msys2\usr\bin\bash.exe"
+if not defined MSYS_BASH if exist "C:\msys64\usr\bin\bash.exe" set "MSYS_BASH=C:\msys64\usr\bin\bash.exe"
+if defined MSYS_BASH (
+    echo [MSYS2] Detected MSYS2 at "%MSYS_BASH%". Launching native builder...
+    echo         (If host tools or wii-dev are missing, it will offer to install them via pacman.)
+    set "CHERE_INVOKING=1"
+    set "MSYSTEM=MINGW64"
+    "%MSYS_BASH%" -lc "bash build-wii.sh --model %MODEL%"
+    if errorlevel 1 goto :fail
+    goto :done
+)
+
+REM 2) Fall back to Docker Desktop if running
 docker info >nul 2>&1
 if %errorlevel%==0 (
     echo [Docker] Detected running Docker daemon. Checking ROM and building image...
@@ -40,10 +54,10 @@ if %errorlevel%==0 (
     goto :done
 )
 
-REM Fall back to WSL
+REM 3) Fall back to WSL (verify a real Linux shell works, not just docker-desktop-data)
 where wsl.exe >nul 2>&1
 if %errorlevel%==0 (
-    wsl.exe -l -q >nul 2>&1
+    wsl.exe bash -c "true" >nul 2>&1
     if !errorlevel!==0 (
         echo [WSL] Detected WSL. Launching Linux builder...
         echo       (If devkitPPC is not installed in WSL yet, it will prompt to install it.)
@@ -54,11 +68,16 @@ if %errorlevel%==0 (
 )
 
 echo.
-echo ERROR: Neither Docker Desktop nor WSL was found.
-echo Install ONE of the two:
-echo   - Option A (WSL, recommended): open PowerShell as Admin, run:  wsl --install
-echo     Reboot, open Ubuntu once to create a user, then double-click build-wii.bat again.
-echo   - Option B (Docker Desktop): install Docker Desktop for Windows, start it, and re-run build-wii.bat.
+echo ERROR: Neither devkitPro MSYS2, Docker Desktop, nor WSL was found.
+echo Install ONE of the following:
+echo   - Option A (MSYS2 / devkitPro, canonical on Windows):
+echo       Install devkitProUpdater (select Wii development): https://github.com/devkitPro/installer/releases
+echo       Then double-click build-wii.bat again.
+echo   - Option B (WSL):
+echo       Open PowerShell as Admin, run:  wsl --install
+echo       Reboot, open Ubuntu once to create a user, then double-click build-wii.bat again.
+echo   - Option C (Docker Desktop):
+echo       Install Docker Desktop for Windows, start it, and re-run build-wii.bat.
 echo.
 goto :fail
 

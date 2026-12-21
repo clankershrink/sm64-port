@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Detect, validate, and byte-swap (if needed) an SM64 ROM into baserom.<ver>.z64."""
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import os

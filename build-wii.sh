@@ -98,17 +98,51 @@ load_devkit_env() {
     set -u
   fi
   export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
-  export DEVKITPPC="${DEVKITPPC:-/opt/devkitpro/devkitPPC}"
-  for d in "$DEVKITPRO/tools/bin" "$DEVKITPPC/bin"; do
+  export DEVKITPPC="${DEVKITPPC:-$DEVKITPRO/devkitPPC}"
+  local extra_paths=("$DEVKITPRO/tools/bin" "$DEVKITPPC/bin")
+  if is_msys && [[ -d /mingw64/bin ]]; then
+    extra_paths=("/mingw64/bin" "${extra_paths[@]}")
+  fi
+  for d in "${extra_paths[@]}"; do
     if [[ -d "$d" && ":$PATH:" != *":$d:"* ]]; then
       export PATH="$d:$PATH"
     fi
   done
 }
 
+is_msys() {
+  case "$(uname -s 2>/dev/null || true)" in
+    MINGW*|MSYS*|CYGWIN*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+install_msys2_deps() {
+  if ! command -v pacman >/dev/null 2>&1; then
+    echo "ERROR: pacman not found in this MSYS2 shell." >&2
+    exit 1
+  fi
+  echo "[SETUP] Installing MSYS2 host build tools (make, python, util-linux/hexdump, mingw64 gcc/zlib)..."
+  pacman -Sy --needed --noconfirm make python util-linux mingw-w64-x86_64-gcc mingw-w64-x86_64-zlib || \
+    pacman -Sy --needed --noconfirm make python util-linux gcc zlib-devel
+  if grep -qE '^\[dkp-(libs|windows)\]' /etc/pacman.conf 2>/dev/null; then
+    echo "[SETUP] Installing devkitPPC & Wii SDK packages (wii-dev, gamecube-tools)..."
+    pacman -S --needed --noconfirm wii-dev gamecube-tools
+  else
+    echo "WARN: devkitPro pacman repos not found in /etc/pacman.conf." >&2
+    echo "      Please install devkitPPC + Wii development via official devkitProUpdater." >&2
+  fi
+  load_devkit_env
+  echo "[SETUP] MSYS2 setup complete."
+}
+
 install_ubuntu_wsl_deps() {
+  if is_msys; then
+    install_msys2_deps
+    return 0
+  fi
   if ! command -v apt-get >/dev/null 2>&1; then
-    echo "ERROR: --install-deps currently supports Debian/Ubuntu/WSL (apt-get)." >&2
+    echo "ERROR: --install-deps currently supports MSYS2 (pacman) and Debian/Ubuntu/WSL (apt-get)." >&2
     echo "On other systems, install Docker and run: ./build-wii.sh --backend docker" >&2
     exit 1
   fi
@@ -130,6 +164,7 @@ install_ubuntu_wsl_deps() {
     fi
     tmpdeb="$(mktemp --suffix=.deb)"
     curl -fsSL "$deb_url" -o "$tmpdeb"
+    chmod 644 "$tmpdeb"
     sudo apt-get install -y "$tmpdeb"
     rm -f "$tmpdeb"
   fi
@@ -149,7 +184,7 @@ have_native_tools() {
   command -v hexdump >/dev/null 2>&1 || return 1
   command -v powerpc-eabi-gcc >/dev/null 2>&1 || return 1
   command -v elf2dol >/dev/null 2>&1 || return 1
-  [[ -f /usr/include/zlib.h ]] || return 1
+  [[ -f /usr/include/zlib.h || -f /mingw64/include/zlib.h ]] || return 1
   return 0
 }
 
@@ -213,10 +248,14 @@ if [[ "$BACKEND" == "auto" ]]; then
     BACKEND="docker"
   elif command -v podman >/dev/null 2>&1; then
     BACKEND="podman"
-  elif [[ "$NON_INTERACTIVE" -eq 0 && -t 0 ]] && command -v apt-get >/dev/null 2>&1; then
+  elif [[ "$NON_INTERACTIVE" -eq 0 && -t 0 ]] && { is_msys || command -v apt-get >/dev/null 2>&1; }; then
     echo ""
-    echo "[INFO] devkitPPC or host build tools (zlib1g-dev / hexdump / wii-dev) are not installed yet."
-    read -r -p "Install them automatically now using sudo apt-get + dkp-pacman? [Y/n]: " yn
+    echo "[INFO] devkitPPC or host build tools (gcc / python3 / hexdump / zlib / wii-dev) are not installed yet."
+    if is_msys; then
+      read -r -p "Install them automatically now using MSYS2 pacman? [Y/n]: " yn
+    else
+      read -r -p "Install them automatically now using sudo apt-get + dkp-pacman? [Y/n]: " yn
+    fi
     if [[ "${yn:-Y}" =~ ^[Yy]$ ]]; then
       install_ubuntu_wsl_deps
       BACKEND="native"

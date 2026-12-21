@@ -21,11 +21,10 @@ Supported clean SHA-1 hashes (`us` / `eu` / `jp`):
 
 ### Step 2: Run the builder
 
-#### Option A — Windows (Double-Click via WSL or Docker Desktop)
+#### Option A — Windows (Double-Click via devkitPro MSYS2, Docker Desktop, or WSL)
 Double-click **`build-wii.bat`**.
-- Picks **Docker Desktop** automatically if running, otherwise launches **WSL**.
-- If your WSL distro doesn't have `devkitPPC` yet, the script offers to install everything automatically (or run `./build-wii.sh --install-deps` inside WSL).
-- When running from `/mnt/c/...` on WSL, `build-wii.sh` automatically stages into your Linux `$HOME/.cache/sm64-wii-build` ext4 directory for ~10× faster builds and copies `dist/` back to Windows.
+- **MSYS2 (canonical on Windows):** Automatically detects `C:\devkitPro\msys2` (from [devkitProUpdater](https://github.com/devkitPro/installer/releases)) or `C:\msys64`, and offers to install any missing MSYS2/Wii packages via `pacman`.
+- **Docker Desktop / WSL fallback:** If MSYS2 is not installed, automatically falls back to **Docker Desktop** (if running) or **WSL** (offering one-click `devkitPPC` installation and staging to ext4 for ~10× faster builds).
 
 #### Option B — WSL / Ubuntu / Debian (One-Time Setup + Build)
 ```bash
