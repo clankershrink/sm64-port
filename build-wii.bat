@@ -26,7 +26,31 @@ if /I "%CHOICE%"=="both" set "MODEL=both"
 if /I "%CHOICE%"=="promo" set "MODEL=promo"
 
 echo.
-echo Selected model: %MODEL%
+echo   Video output mode:
+echo     1) Auto  (480p on Component/Dolphin, PAL60 480i on PAL CRT)  [default]
+echo     2) 240p  (True 240p 60Hz CRT scanlines - authentic N64 look)
+echo     3) 480p  (Force 480p Progressive 60Hz - Component / HDMI / Dolphin)
+echo     4) PAL60 (Force EURGB60 480i 60Hz - European CRT / RGB SCART)
+echo.
+
+set "VCHOICE=1"
+if "%~2"=="" (
+    set /p VCHOICE="Choose video mode [1/2/3/4, default=1]: "
+) else (
+    set "VCHOICE=%~2"
+)
+
+set "VIDEO=auto"
+if "%VCHOICE%"=="2" set "VIDEO=240p"
+if /I "%VCHOICE%"=="240p" set "VIDEO=240p"
+if "%VCHOICE%"=="3" set "VIDEO=480p"
+if /I "%VCHOICE%"=="480p" set "VIDEO=480p"
+if "%VCHOICE%"=="4" set "VIDEO=pal60"
+if /I "%VCHOICE%"=="pal60" set "VIDEO=pal60"
+if /I "%VCHOICE%"=="auto" set "VIDEO=auto"
+
+echo.
+echo Selected model: %MODEL% ^| Video mode: %VIDEO%
 echo.
 
 REM 1) Prefer canonical devkitPro MSYS2 (installed by official devkitProUpdater)
@@ -38,7 +62,7 @@ if defined MSYS_BASH (
     echo         (If host tools or wii-dev are missing, it will offer to install them via pacman.)
     set "CHERE_INVOKING=1"
     set "MSYSTEM=MINGW64"
-    "%MSYS_BASH%" -lc "bash build-wii.sh --model %MODEL%"
+    "%MSYS_BASH%" -lc "bash build-wii.sh --model %MODEL% --video %VIDEO%"
     if errorlevel 1 goto :fail
     goto :done
 )
@@ -49,7 +73,7 @@ if %errorlevel%==0 (
     echo [Docker] Detected running Docker daemon. Checking ROM and building image...
     docker build -t sm64-wii-builder .
     if errorlevel 1 goto :fail
-    docker run --rm -v "%CD%:/sm64" sm64-wii-builder ./build-wii.sh --backend native --non-interactive --model %MODEL%
+    docker run --rm -v "%CD%:/sm64" sm64-wii-builder ./build-wii.sh --backend native --non-interactive --model %MODEL% --video %VIDEO%
     if errorlevel 1 goto :fail
     goto :done
 )
@@ -61,7 +85,7 @@ if %errorlevel%==0 (
     if !errorlevel!==0 (
         echo [WSL] Detected WSL. Launching Linux builder...
         echo       (If devkitPPC is not installed in WSL yet, it will prompt to install it.)
-        wsl.exe bash -c "bash build-wii.sh --model %MODEL%"
+        wsl.exe bash -c "bash build-wii.sh --model %MODEL% --video %VIDEO%"
         if errorlevel 1 goto :fail
         goto :done
     )

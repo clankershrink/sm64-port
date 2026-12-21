@@ -14,8 +14,32 @@ static void gfx_gx_wm_init(UNUSED const char *game_name, UNUSED bool start_in_fu
     VIDEO_SetBlack(true);
 
     rmode = VIDEO_GetPreferredMode(NULL);
-    if ((rmode->viTVMode >> 2) == VI_PAL) {
+    {
+        const u32 tv_fmt = rmode->viTVMode >> 2;
+        const bool is_pal_region = (tv_fmt == VI_PAL || tv_fmt == VI_EURGB60);
+#if defined(WII_VIDEO_MODE_240P)
+        if (is_pal_region) {
+            rmode = &TVEurgb60Hz240Ds;
+        } else if (tv_fmt == VI_MPAL) {
+            rmode = &TVMpal240Ds;
+        } else {
+            rmode = &TVNtsc240Ds;
+        }
+#elif defined(WII_VIDEO_MODE_480P)
+        if (is_pal_region) {
+            rmode = &TVEurgb60Hz480Prog;
+        } else if (tv_fmt == VI_MPAL) {
+            rmode = &TVMpal480Prog;
+        } else {
+            rmode = &TVNtsc480Prog;
+        }
+#elif defined(WII_VIDEO_MODE_PAL60)
         rmode = &TVEurgb60Hz480IntDf;
+#else
+        if (tv_fmt == VI_PAL) {
+            rmode = &TVEurgb60Hz480IntDf;
+        }
+#endif
     }
 
     // double-buffering

@@ -7,6 +7,7 @@ ORIG_PWD="$(pwd)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 MODEL=""
+VIDEO_MODE=""
 ROM_ARG=""
 VERSION_ARG=""
 BACKEND="auto"
@@ -21,6 +22,7 @@ Usage: ./build-wii.sh [options]
 
 Options:
   --model promo|vanilla|both   Which Mario build(s) to compile (all include 60 FPS & camera/PAL60 fixes)
+  --video auto|240p|480p|pal60 Wii video output mode (default: auto; 240p = true CRT scanlines, 480p = progressive, pal60 = EURGB60 480i)
   --rom PATH                   Path to your .z64 / .v64 / .n64 ROM (optional; auto-detected if in repo)
   --version us|eu|jp           Expected ROM region (optional; auto-detected by SHA-1)
   --backend auto|native|docker|podman
@@ -46,6 +48,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --model)
       MODEL="${2:-}"
+      shift 2
+      ;;
+    --video)
+      VIDEO_MODE="${2:-}"
       shift 2
       ;;
     --rom)
@@ -236,6 +242,40 @@ case "$MODEL" in
     ;;
 esac
 
+# Interactive video mode selector if not specified
+if [[ -z "$VIDEO_MODE" ]]; then
+  if [[ "$NON_INTERACTIVE" -eq 0 && -t 0 ]]; then
+    echo ""
+    echo "Select Wii video output mode:"
+    echo "  1) Auto  (480p on Component/Dolphin, PAL60 480i on PAL CRT)  [default]"
+    echo "  2) 240p  (True 240p 60Hz CRT scanlines - authentic N64 look)"
+    echo "  3) 480p  (Force 480p Progressive 60Hz - Component / HDMI / Dolphin)"
+    echo "  4) PAL60 (Force EURGB60 480i 60Hz - European CRT / RGB SCART)"
+    echo ""
+    read -r -p "Video mode [1/2/3/4, default=1]: " vchoice
+    case "${vchoice:-1}" in
+      1|auto|A|a) VIDEO_MODE="auto" ;;
+      2|240p|240) VIDEO_MODE="240p" ;;
+      3|480p|480) VIDEO_MODE="480p" ;;
+      4|pal60|PAL60) VIDEO_MODE="pal60" ;;
+      *)
+        echo "Invalid video mode selection: $vchoice" >&2
+        exit 1
+        ;;
+    esac
+  else
+    VIDEO_MODE="auto"
+  fi
+fi
+
+case "$VIDEO_MODE" in
+  auto|240p|480p|pal60) ;;
+  *)
+    echo "Invalid --video '$VIDEO_MODE' (expected auto, 240p, 480p, or pal60)." >&2
+    exit 1
+    ;;
+esac
+
 if [[ -z "$JOBS" ]]; then
   JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 fi
@@ -307,7 +347,7 @@ if [[ "$BACKEND" == "docker" || "$BACKEND" == "podman" ]]; then
   echo "[CONTAINER] Building image sm64-wii-builder with $CTOOL..."
   "$CTOOL" build "${PLAT_ARGS[@]}" -t sm64-wii-builder "$SCRIPT_DIR"
 
-  INNER_ARGS=(--backend native --non-interactive --model "$MODEL" --jobs "$JOBS")
+  INNER_ARGS=(--backend native --non-interactive --model "$MODEL" --video "$VIDEO_MODE" --jobs "$JOBS")
   [[ -n "$VERSION_ARG" ]] && INNER_ARGS+=(--version "$VERSION_ARG")
   [[ "$CLEAN_BUILD" -eq 1 ]] && INNER_ARGS+=(--clean)
 
@@ -355,7 +395,7 @@ if is_wsl && [[ ! -f /.dockerenv && "$SCRIPT_DIR" == /mnt/[a-zA-Z]/* ]]; then
       --exclude='baserom.*' --exclude='*.dol' --exclude='.assets-local.txt' \
       -cf - . | (cd "$STAGE_DIR" && tar -xf -)
 
-  STAGE_ARGS=(--backend native --non-interactive --model "$MODEL" --jobs "$JOBS" --rom "$ROM_PATH_STAGED" --version "$ROM_VER_DETECTED")
+  STAGE_ARGS=(--backend native --non-interactive --model "$MODEL" --video "$VIDEO_MODE" --jobs "$JOBS" --rom "$ROM_PATH_STAGED" --version "$ROM_VER_DETECTED")
   [[ "$CLEAN_BUILD" -eq 1 ]] && STAGE_ARGS+=(--clean)
 
   bash "$STAGE_DIR/build-wii.sh" "${STAGE_ARGS[@]}"
@@ -382,17 +422,26 @@ build_and_package() {
   local promo_flag="$2"
   local pretty_name="$3"
   local short_desc="$4"
-  local bundle_name="sm64-wii-${variant}60"
+  local video_suffix=""
+  local video_label=""
+  if [[ "$VIDEO_MODE" != "auto" ]]; then
+    video_suffix="-${VIDEO_MODE}"
+    video_label=" [${VIDEO_MODE}]"
+  fi
+  local bundle_name="sm64-wii-${variant}60${video_suffix}"
   local bundle_dir="$SCRIPT_DIR/dist/$bundle_name"
   local app_dir="$bundle_dir/apps/sm64"
   local build_dol="$SCRIPT_DIR/build/${VERSION_ARG}_wii_${variant}/boot.dol"
+  if [[ "$VIDEO_MODE" != "auto" ]]; then
+    build_dol="$SCRIPT_DIR/build/${VERSION_ARG}_wii_${variant}_${VIDEO_MODE}/boot.dol"
+  fi
 
   echo ""
   echo "================================================================"
-  echo " Building: $pretty_name (VERSION=${VERSION_ARG}, PROMO_MARIO=${promo_flag}, -j${JOBS})"
+  echo " Building: ${pretty_name}${video_label} (VERSION=${VERSION_ARG}, PROMO_MARIO=${promo_flag}, WII_VIDEO_MODE=${VIDEO_MODE}, -j${JOBS})"
   echo "================================================================"
 
-  make -j"$JOBS" TARGET_WII=1 VERSION="$VERSION_ARG" PROMO_MARIO="$promo_flag"
+  make -j"$JOBS" TARGET_WII=1 VERSION="$VERSION_ARG" PROMO_MARIO="$promo_flag" WII_VIDEO_MODE="$VIDEO_MODE"
 
   if [[ ! -f "$build_dol" ]]; then
     echo "ERROR: Expected DOL output not found: $build_dol" >&2
@@ -404,8 +453,8 @@ build_and_package() {
   cp -f "$build_dol" "$app_dir/boot.dol"
   cp -f "$SCRIPT_DIR/wii/icon.png" "$app_dir/icon.png"
 
-  sed -e "s|<name>.*</name>|<name>${pretty_name}</name>|" \
-      -e "s|<short_description>.*</short_description>|<short_description>${short_desc}</short_description>|" \
+  sed -e "s|<name>.*</name>|<name>${pretty_name}${video_label}</name>|" \
+      -e "s|<short_description>.*</short_description>|<short_description>${short_desc}${video_label}</short_description>|" \
       "$SCRIPT_DIR/wii/meta.xml" > "$app_dir/meta.xml"
 
   cat > "$bundle_dir/COPY_TO_SD_CARD.txt" <<EOF

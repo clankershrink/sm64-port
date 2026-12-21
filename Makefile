@@ -26,6 +26,8 @@ TARGET_WII ?= 1
 TARGET_GAMECUBE ?= 0
 # Mario model selection: 1 = Low Poly Promo Mario (1528 vtx), 0 = Vanilla N64 Mario
 PROMO_MARIO ?= 1
+# Wii video mode selection: auto | 240p | 480p | pal60
+WII_VIDEO_MODE ?= auto
 PYTHON ?= python3
 # Compiler to use (ido or gcc)
 COMPILER ?= ido
@@ -214,9 +216,14 @@ ifeq ($(TARGET_WEB),1)
 else
   ifeq ($(TARGET_GX),1)
     ifeq ($(PROMO_MARIO),1)
-      BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_$(GX_PLATFORM)_promo
+      GX_MODEL_SUFFIX := promo
     else
-      BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_$(GX_PLATFORM)_vanilla
+      GX_MODEL_SUFFIX := vanilla
+    endif
+    ifeq ($(WII_VIDEO_MODE),auto)
+      BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_$(GX_PLATFORM)_$(GX_MODEL_SUFFIX)
+    else
+      BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_$(GX_PLATFORM)_$(GX_MODEL_SUFFIX)_$(WII_VIDEO_MODE)
     endif
   else
     BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_pc
@@ -513,6 +520,17 @@ endif
 PLATFORM_CFLAGS += -DNO_SEGMENTED_MEMORY -DUSE_SYSTEM_MALLOC
 ifeq ($(PROMO_MARIO),1)
   PLATFORM_CFLAGS += -DPROMO_MARIO
+endif
+ifeq ($(TARGET_GX),1)
+  ifeq ($(WII_VIDEO_MODE),240p)
+    PLATFORM_CFLAGS += -DWII_VIDEO_MODE_240P
+  else ifeq ($(WII_VIDEO_MODE),480p)
+    PLATFORM_CFLAGS += -DWII_VIDEO_MODE_480P
+  else ifeq ($(WII_VIDEO_MODE),pal60)
+    PLATFORM_CFLAGS += -DWII_VIDEO_MODE_PAL60
+  else
+    PLATFORM_CFLAGS += -DWII_VIDEO_MODE_AUTO
+  endif
 endif
 
 # Compiler and linker flags for graphics backend

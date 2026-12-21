@@ -42,8 +42,10 @@ cd sm64-port
 
 #### Manual `make` (for developers with `devkitPPC` installed)
 ```bash
-make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=1   # Low Poly Promo Mario -> build/us_wii_promo/boot.dol
-make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=0   # Vanilla Mario         -> build/us_wii_vanilla/boot.dol
+make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=1 WII_VIDEO_MODE=auto   # Low Poly Promo Mario (auto 480p/PAL60) -> build/us_wii_promo/boot.dol
+make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=0 WII_VIDEO_MODE=240p   # Smooth Vanilla Mario in true 240p CRT  -> build/us_wii_vanilla_240p/boot.dol
+make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=1 WII_VIDEO_MODE=480p   # Force 480p Progressive (Component/HDMI)-> build/us_wii_promo_480p/boot.dol
+make -j$(nproc) TARGET_WII=1 VERSION=us PROMO_MARIO=1 WII_VIDEO_MODE=pal60  # Force PAL60 480i (EU CRT RGB SCART)    -> build/us_wii_promo_pal60/boot.dol
 ```
 
 ---
@@ -60,6 +62,7 @@ The builder outputs ready-to-copy Homebrew Channel folders under `dist/`:
 
 ## What Changed vs `origin/wii`
 - **60 FPS Interpolation & VSync Unlock:** Removes the double-VSync 30 FPS lock in `gfx_gx_wm.c`, forces PAL60 (`TVEurgb60Hz480IntDf`) on PAL consoles, and adds 60 FPS frame interpolation (`rendering_graph_node.c`, `camera.c`, `envfx_*`, `screen_transition.c`, `paintings.c`, `ingame_menu.c`, `hud.c`, `intro_geo.c`).
+- **Selectable Video Output Modes (`WII_VIDEO_MODE=auto|240p|480p|pal60`):** Interactive builder menu & CLI `--video` flag for **Auto**, **True 240p 60Hz** (`TVEurgb60Hz240Ds` / `TVNtsc240Ds` with proper 4:3 DAR aspect ratio in `gfx_pc.c` for authentic CRT scanlines), **480p Progressive**, and **PAL60 480i**.
 - **GX Texture Cache & Tile Bounds Fix (`gfx_pc.c`):** Expands texture cache pool (`512 -> 2048`), allocates dynamic RGBA16 conversion buffers, and uses tile bounds cleanly.
 - **Selectable Mario Model (`PROMO_MARIO=1/0`):** Cleanly separates `actors/mario_promo/` (1528 vtx Low Poly Promo Mario + 13 custom `32×32` textures) from upstream `actors/mario/` via `#ifdef PROMO_MARIO` in `actors/group0.c` and `actors/group0_geo.c`.
 - **Clean Repo & Custom Homebrew Icon:** Replaced Nintendo logo `wii/icon.png` with an original `128×48` pixel-art Homebrew icon, added CRLF/LF `.gitattributes` rules for Windows/WSL safety, and added `tools/prepare_rom.py` + `build-wii.sh` + `build-wii.bat`.
