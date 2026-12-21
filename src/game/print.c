@@ -433,6 +433,10 @@ void render_text_labels(void) {
             glyphIndex = char_to_glyph_index(sTextLabels[i]->buffer[j]);
 
             if (glyphIndex != GLYPH_SPACE) {
+                const u8 *const *glyphs = segmented_to_virtual(main_hud_lut);
+                if (glyphIndex < 0 || glyphs[glyphIndex] == NULL) {
+                    continue;
+                }
 #ifdef VERSION_EU
                 // Beta Key was removed by EU, so glyph slot reused.
                 // This produces a colorful Ü.

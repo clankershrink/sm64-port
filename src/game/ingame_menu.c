@@ -2719,10 +2719,10 @@ static void render_wii_options_menu(void) {
 
     print_text(88, 184, "WII OPTIONS");
 
-    print_text(42, 140, (sWiiOptionsCursor == 0) ? "+ VIDEO" : "  VIDEO");
+    print_text(42, 140, (sWiiOptionsCursor == 0) ? "+ MODE" : "  MODE");
     print_text(196, 140, sVideoModeNames[configWiiVideoMode % 4]);
 
-    print_text(42, 112, (sWiiOptionsCursor == 1) ? "+ VI WIDTH" : "  VI WIDTH");
+    print_text(42, 112, (sWiiOptionsCursor == 1) ? "+ WIDTH" : "  WIDTH");
     print_text(196, 112, configWiiViWidth720 ? "720" : "640");
 
     print_text(42, 84, (sWiiOptionsCursor == 2) ? "+ 60 FPS" : "  60 FPS");
