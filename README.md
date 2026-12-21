@@ -1,5 +1,8 @@
 # Super Mario 64 Wii/Gamecube Port
 
+> **60 FPS + Low Poly Promo Mario / Vanilla Mario Release (`wii-release`):**
+> For the one-click **Windows (MSYS2 / Docker / WSL)** and **Linux** builder, PAL60/60 FPS interpolation, camera fixes, and SD card setup instructions, see **[README-WII.md](README-WII.md)**.
+
 This repo does **not** include all assets necessary for compiling the game.
 A prior copy of the game is required to extract the assets.
 

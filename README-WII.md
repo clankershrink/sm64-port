@@ -28,7 +28,7 @@ Double-click **`build-wii.bat`**.
 
 #### Option B — WSL / Ubuntu / Debian (One-Time Setup + Build)
 ```bash
-git clone -b wii-release <REPO_URL>
+git clone -b wii-release https://github.com/clankershrink/sm64-port.git
 cd sm64-port
 # Put baserom.us.z64 here, then:
 ./build-wii.sh --install-deps
