@@ -26,6 +26,7 @@
 #include <stdbool.h>
 #include "pc/configfile.h"
 extern void gfx_gx_wm_request_video_reconfig(void);
+extern bool gfx_gx_wm_supports_480p(void);
 #endif
 
 u16 gDialogColorFadeTimer;
@@ -2695,7 +2696,11 @@ static void render_wii_options_menu(void) {
 
     if (changeDir != 0) {
         if (sWiiOptionsCursor == 0) {
-            configWiiVideoMode = (configWiiVideoMode + (changeDir > 0 ? 1 : 3)) % 4;
+            unsigned int nextMode = (configWiiVideoMode + (changeDir > 0 ? 1 : 3)) % 4;
+            if (nextMode == 2 && !gfx_gx_wm_supports_480p()) {
+                nextMode = (nextMode + (changeDir > 0 ? 1 : 3)) % 4;
+            }
+            configWiiVideoMode = nextMode;
             videoChanged = 1;
             changed = 1;
         } else if (sWiiOptionsCursor == 1) {

@@ -30,13 +30,17 @@ static void gfx_gx_wm_build_rmode(void)
                 selected = &TVNtsc240Ds;
             }
             break;
-        case 2: // 480p
-            if (is_pal_region) {
-                selected = &TVEurgb60Hz480Prog;
-            } else if (tv_fmt == VI_MPAL) {
-                selected = &TVMpal480Prog;
+        case 2: // 480p (requires Component / HDMI cable or Dolphin)
+            if (VIDEO_HaveComponentCable()) {
+                if (is_pal_region) {
+                    selected = &TVEurgb60Hz480Prog;
+                } else if (tv_fmt == VI_MPAL) {
+                    selected = &TVMpal480Prog;
+                } else {
+                    selected = &TVNtsc480Prog;
+                }
             } else {
-                selected = &TVNtsc480Prog;
+                selected = is_pal_region ? &TVEurgb60Hz480IntDf : &TVNtsc480IntDf;
             }
             break;
         case 3: // PAL60
@@ -85,6 +89,11 @@ static void gfx_gx_wm_apply_video_mode(bool reinit_efb)
 void gfx_gx_wm_request_video_reconfig(void)
 {
     pending_video_reconfig = true;
+}
+
+bool gfx_gx_wm_supports_480p(void)
+{
+    return VIDEO_HaveComponentCable() != 0;
 }
 
 static void gfx_gx_wm_init(UNUSED const char *game_name, UNUSED bool start_in_fullscreen)
