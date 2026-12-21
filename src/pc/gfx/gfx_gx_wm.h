@@ -20,5 +20,6 @@
 extern struct GfxWindowManagerAPI gfx_gx_wm_api;
 
 GXRModeObj *gfx_gx_wm_get_rmode(void);
+void gfx_gx_wm_request_video_reconfig(void);
 
 #endif

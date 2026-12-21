@@ -5,4 +5,6 @@
 
 extern struct GfxRenderingAPI gfx_gx_api;
 
+void gx_setup_efb(void);
+
 #endif

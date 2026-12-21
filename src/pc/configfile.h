@@ -2,6 +2,9 @@
 #define CONFIGFILE_H
 
 extern bool         configFullscreen;
+extern unsigned int configWiiVideoMode;
+extern bool         configWiiViWidth720;
+extern bool         config60Fps;
 extern unsigned int configKeyA;
 extern unsigned int configKeyB;
 extern unsigned int configKeyStart;

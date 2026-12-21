@@ -722,7 +722,7 @@ static void gfx_gx_draw_triangles(float buf_vbo[], UNUSED size_t buf_vbo_len, si
 }
 
 // Configure the embedded framebuffer and the EFB->XFB copy
-static void gx_setup_efb(void)
+void gx_setup_efb(void)
 {
     GXRModeObj *rmode = gfx_gx_wm_get_rmode();
 

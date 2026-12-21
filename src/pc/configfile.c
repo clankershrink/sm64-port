@@ -38,6 +38,17 @@ struct ConfigOption {
  *Config options and default values
  */
 bool configFullscreen            = false;
+#if defined(WII_VIDEO_MODE_240P)
+unsigned int configWiiVideoMode  = 1;
+#elif defined(WII_VIDEO_MODE_480P)
+unsigned int configWiiVideoMode  = 2;
+#elif defined(WII_VIDEO_MODE_PAL60)
+unsigned int configWiiVideoMode  = 3;
+#else
+unsigned int configWiiVideoMode  = 0;
+#endif
+bool configWiiViWidth720         = false;
+bool config60Fps                 = true;
 #ifndef TARGET_GX
 // Keyboard mappings (scancode values)
 unsigned int configKeyA          = 0x26;
@@ -87,7 +98,10 @@ unsigned int configKeyStickRight = 0;
 #endif
 
 static const struct ConfigOption options[] = {
-    {.name = "fullscreen",     .type = CONFIG_TYPE_BOOL, .boolValue = &configFullscreen},
+    {.name = "fullscreen",       .type = CONFIG_TYPE_BOOL, .boolValue = &configFullscreen},
+    {.name = "wii_video_mode",   .type = CONFIG_TYPE_UINT, .uintValue = &configWiiVideoMode},
+    {.name = "wii_vi_width_720", .type = CONFIG_TYPE_BOOL, .boolValue = &configWiiViWidth720},
+    {.name = "fps_60",           .type = CONFIG_TYPE_BOOL, .boolValue = &config60Fps},
     {.name = "key_a",          .type = CONFIG_TYPE_UINT, .uintValue = &configKeyA},
     {.name = "key_b",          .type = CONFIG_TYPE_UINT, .uintValue = &configKeyB},
     {.name = "key_start",      .type = CONFIG_TYPE_UINT, .uintValue = &configKeyStart},

@@ -22,6 +22,11 @@
 #include "sm64.h"
 #include "text_strings.h"
 #include "types.h"
+#ifdef TARGET_GX
+#include <stdbool.h>
+#include "pc/configfile.h"
+extern void gfx_gx_wm_request_video_reconfig(void);
+#endif
 
 u16 gDialogColorFadeTimer;
 s8 gLastDialogLineNum;
@@ -2648,6 +2653,92 @@ s32 gCourseDoneMenuTimer = 0;
 s32 gCourseCompleteCoins = 0;
 s8 gHudFlash = 0;
 
+#ifdef TARGET_GX
+static u8 sWiiOptionsOpen = 0;
+static s8 sWiiOptionsCursor = 0;
+static s8 sWiiOptionsCooldown = 0;
+
+static void render_wii_options_menu(void) {
+    static const char *sVideoModeNames[4] = { "AUTO", "240P", "480P", "PAL60" };
+    s8 moveDir = 0;
+    s8 changeDir = 0;
+    u8 changed = 0;
+    u8 videoChanged = 0;
+
+    shade_screen();
+
+    if (sWiiOptionsCooldown > 0) {
+        sWiiOptionsCooldown--;
+    }
+
+    if (sWiiOptionsCooldown == 0) {
+        if (gPlayer3Controller->rawStickY > 60 || (gPlayer3Controller->buttonPressed & U_JPAD)) {
+            moveDir = -1;
+        } else if (gPlayer3Controller->rawStickY < -60 || (gPlayer3Controller->buttonPressed & D_JPAD)) {
+            moveDir = 1;
+        } else if (gPlayer3Controller->rawStickX > 60 || (gPlayer3Controller->buttonPressed & R_JPAD)) {
+            changeDir = 1;
+        } else if (gPlayer3Controller->rawStickX < -60 || (gPlayer3Controller->buttonPressed & L_JPAD)) {
+            changeDir = -1;
+        }
+    }
+
+    if (gPlayer3Controller->buttonPressed & A_BUTTON) {
+        changeDir = 1;
+    }
+
+    if (moveDir != 0) {
+        sWiiOptionsCursor = (sWiiOptionsCursor + moveDir + 3) % 3;
+        sWiiOptionsCooldown = 8;
+        play_sound(SOUND_MENU_CHANGE_SELECT, gDefaultSoundArgs);
+    }
+
+    if (changeDir != 0) {
+        if (sWiiOptionsCursor == 0) {
+            configWiiVideoMode = (configWiiVideoMode + (changeDir > 0 ? 1 : 3)) % 4;
+            videoChanged = 1;
+            changed = 1;
+        } else if (sWiiOptionsCursor == 1) {
+            configWiiViWidth720 = !configWiiViWidth720;
+            videoChanged = 1;
+            changed = 1;
+        } else if (sWiiOptionsCursor == 2) {
+            config60Fps = !config60Fps;
+            changed = 1;
+        }
+        sWiiOptionsCooldown = 10;
+        play_sound(SOUND_MENU_CHANGE_SELECT, gDefaultSoundArgs);
+    }
+
+    if (changed) {
+        configfile_save("sm64config.txt");
+    }
+    if (videoChanged) {
+        gfx_gx_wm_request_video_reconfig();
+    }
+
+    print_text(88, 184, "WII OPTIONS");
+
+    print_text(42, 140, (sWiiOptionsCursor == 0) ? "+ VIDEO" : "  VIDEO");
+    print_text(196, 140, sVideoModeNames[configWiiVideoMode % 4]);
+
+    print_text(42, 112, (sWiiOptionsCursor == 1) ? "+ VI WIDTH" : "  VI WIDTH");
+    print_text(196, 112, configWiiViWidth720 ? "720" : "640");
+
+    print_text(42, 84, (sWiiOptionsCursor == 2) ? "+ 60 FPS" : "  60 FPS");
+    print_text(196, 84, config60Fps ? "ON" : "OFF");
+
+    print_text(46, 36, "A CHANGE   R BACK");
+    render_text_labels();
+
+    if (gPlayer3Controller->buttonPressed & (B_BUTTON | R_TRIG | START_BUTTON)) {
+        sWiiOptionsOpen = 0;
+        sWiiOptionsCooldown = 0;
+        play_sound(SOUND_MENU_CHANGE_SELECT, gDefaultSoundArgs);
+    }
+}
+#endif
+
 s16 render_pause_courses_and_castle(void) {
     s16 num;
 
@@ -2657,6 +2748,10 @@ s16 render_pause_courses_and_castle(void) {
 
     switch (gDialogBoxState) {
         case DIALOG_STATE_OPENING:
+#ifdef TARGET_GX
+            sWiiOptionsOpen = 0;
+            sWiiOptionsCooldown = 0;
+#endif
             gDialogLineNum = 1;
             gDialogTextAlpha = 0;
             level_set_transition(-1, NULL);
@@ -2675,6 +2770,18 @@ s16 render_pause_courses_and_castle(void) {
             }
             break;
         case DIALOG_STATE_VERTICAL:
+#ifdef TARGET_GX
+            if (sWiiOptionsOpen) {
+                render_wii_options_menu();
+                break;
+            }
+            if (gPlayer3Controller->buttonPressed & R_TRIG) {
+                sWiiOptionsOpen = 1;
+                sWiiOptionsCooldown = 8;
+                play_sound(SOUND_MENU_CHANGE_SELECT, gDefaultSoundArgs);
+                break;
+            }
+#endif
             shade_screen();
             render_pause_my_score_coins();
             render_pause_red_coins();
@@ -2682,6 +2789,10 @@ s16 render_pause_courses_and_castle(void) {
             if (gMarioStates[0].action & ACT_FLAG_PAUSE_EXIT) {
                 render_pause_course_options(99, 93, &gDialogLineNum, 15);
             }
+#ifdef TARGET_GX
+            print_text(74, 16, "R WII OPTIONS");
+            render_text_labels();
+#endif
 
 #ifdef VERSION_EU
             if (gPlayer3Controller->buttonPressed & (A_BUTTON | Z_TRIG | START_BUTTON))
@@ -2705,10 +2816,26 @@ s16 render_pause_courses_and_castle(void) {
             }
             break;
         case DIALOG_STATE_HORIZONTAL:
+#ifdef TARGET_GX
+            if (sWiiOptionsOpen) {
+                render_wii_options_menu();
+                break;
+            }
+            if (gPlayer3Controller->buttonPressed & R_TRIG) {
+                sWiiOptionsOpen = 1;
+                sWiiOptionsCooldown = 8;
+                play_sound(SOUND_MENU_CHANGE_SELECT, gDefaultSoundArgs);
+                break;
+            }
+#endif
             shade_screen();
             print_hud_pause_colorful_str();
             render_pause_castle_menu_box(160, 143);
             render_pause_castle_main_strings(104, 60);
+#ifdef TARGET_GX
+            print_text(74, 16, "R WII OPTIONS");
+            render_text_labels();
+#endif
 
 #ifdef VERSION_EU
             if (gPlayer3Controller->buttonPressed & (A_BUTTON | Z_TRIG | START_BUTTON))
