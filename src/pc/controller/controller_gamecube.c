@@ -7,10 +7,7 @@
 #include <ultra64.h>
 
 #include "controller_api.h"
-
-#ifdef __gamecube__
 #include "../configfile.h"
-#endif
 
 static int button_mapping[10][2];
 
@@ -36,14 +33,21 @@ static uint32_t controller_gamecube_get_held(const PADStatus *status)
     s8 deadzone = 10;
     s8 ssx = status->substickX;
     s8 ssy = status->substickY;
-    if (ssx > deadzone)
-        res |= inverted_look ? L_CBUTTONS : R_CBUTTONS;
-    if (ssx < -deadzone)
-        res |= inverted_look ? R_CBUTTONS : L_CBUTTONS;
-    if (ssy > deadzone)
-        res |= inverted_look ? D_CBUTTONS : U_CBUTTONS;
-    if (ssy < -deadzone)
-        res |= inverted_look ? U_CBUTTONS : D_CBUTTONS;
+    if (configBetterCamera) {
+        gRightStickX = (ssx > deadzone || ssx < -deadzone) ? ssx : 0;
+        gRightStickY = (ssy > deadzone || ssy < -deadzone) ? ssy : 0;
+    } else {
+        gRightStickX = 0;
+        gRightStickY = 0;
+        if (ssx > deadzone)
+            res |= inverted_look ? L_CBUTTONS : R_CBUTTONS;
+        if (ssx < -deadzone)
+            res |= inverted_look ? R_CBUTTONS : L_CBUTTONS;
+        if (ssy > deadzone)
+            res |= inverted_look ? D_CBUTTONS : U_CBUTTONS;
+        if (ssy < -deadzone)
+            res |= inverted_look ? U_CBUTTONS : D_CBUTTONS;
+    }
 
     return res;
 }

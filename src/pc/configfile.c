@@ -49,6 +49,9 @@ unsigned int configWiiVideoMode  = 0;
 #endif
 bool configWiiViWidth720         = false;
 bool config60Fps                 = true;
+bool configBetterCamera          = true;
+signed char gRightStickX         = 0;
+signed char gRightStickY         = 0;
 #ifndef TARGET_GX
 // Keyboard mappings (scancode values)
 unsigned int configKeyA          = 0x26;
@@ -102,6 +105,7 @@ static const struct ConfigOption options[] = {
     {.name = "wii_video_mode",   .type = CONFIG_TYPE_UINT, .uintValue = &configWiiVideoMode},
     {.name = "wii_vi_width_720", .type = CONFIG_TYPE_BOOL, .boolValue = &configWiiViWidth720},
     {.name = "fps_60",           .type = CONFIG_TYPE_BOOL, .boolValue = &config60Fps},
+    {.name = "better_camera",    .type = CONFIG_TYPE_BOOL, .boolValue = &configBetterCamera},
     {.name = "key_a",          .type = CONFIG_TYPE_UINT, .uintValue = &configKeyA},
     {.name = "key_b",          .type = CONFIG_TYPE_UINT, .uintValue = &configKeyB},
     {.name = "key_start",      .type = CONFIG_TYPE_UINT, .uintValue = &configKeyStart},

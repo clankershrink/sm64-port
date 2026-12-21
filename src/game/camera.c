@@ -28,6 +28,10 @@
 #include "paintings.h"
 #include "engine/graph_node.h"
 #include "level_table.h"
+#ifdef TARGET_GX
+#include <stdbool.h>
+#include "pc/configfile.h"
+#endif
 
 #define CBUTTON_MASK (U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)
 
@@ -3005,6 +3009,83 @@ void update_lakitu(struct Camera *c) {
 }
 
 
+#ifdef TARGET_GX
+static s16 sFreeCamYaw = 0;
+static s16 sFreeCamPitch = 0x0A00;
+static u8 sFreeCamZoomIdx = 1;
+static u8 sFreeCamInitialized = 0;
+
+static void mode_better_camera(struct Camera *c) {
+    static const f32 sZoomDists[3] = { 750.f, 1100.f, 1500.f };
+    Vec3f pos;
+    f32 posY;
+    f32 focusY;
+    f32 dist;
+    f32 floorY;
+    s8 rx = gRightStickX;
+    s8 ry = gRightStickY;
+
+    if (!sFreeCamInitialized || (sStatusFlags & CAM_FLAG_FRAME_AFTER_CAM_INIT)) {
+        sFreeCamYaw = c->yaw;
+        sFreeCamPitch = 0x0A00;
+        sFreeCamInitialized = 1;
+    }
+
+    // Smooth analog 360 yaw & pitch from GameCube C-Stick / Classic right stick
+    if (rx > 12 || rx < -12) {
+        sFreeCamYaw -= (s16)(rx * 12);
+    }
+    if (ry > 12 || ry < -12) {
+        sFreeCamPitch += (s16)(ry * 8);
+        if (sFreeCamPitch < -0x0380) {
+            sFreeCamPitch = -0x0380;
+        }
+        if (sFreeCamPitch > 0x2600) {
+            sFreeCamPitch = 0x2600;
+        }
+    }
+
+    // D-Pad Left/Right still allows quick 45-deg nudges; L_TRIG centers camera behind Mario
+    if (gPlayer1Controller->buttonPressed & R_CBUTTONS) {
+        sFreeCamYaw += DEGREES(45);
+        play_sound_cbutton_side();
+    }
+    if (gPlayer1Controller->buttonPressed & L_CBUTTONS) {
+        sFreeCamYaw -= DEGREES(45);
+        play_sound_cbutton_side();
+    }
+    if (gPlayer1Controller->buttonPressed & L_TRIG) {
+        sFreeCamYaw = sMarioCamState->faceAngle[1] + DEGREES(180);
+        sFreeCamPitch = 0x0A00;
+        play_sound_rbutton_changed();
+    }
+    // D-Pad Up enters C-Up first-person mode (needed for Wing Cap tower!)
+    if (gPlayer1Controller->buttonPressed & U_CBUTTONS) {
+        gCameraMovementFlags |= CAM_MOVE_C_UP_MODE;
+    }
+    // D-Pad Down cycles camera zoom distance
+    if (gPlayer1Controller->buttonPressed & D_CBUTTONS) {
+        sFreeCamZoomIdx = (sFreeCamZoomIdx + 1) % 3;
+        play_sound_cbutton_down();
+    }
+
+    dist = sZoomDists[sFreeCamZoomIdx];
+    sAreaYaw = sFreeCamYaw;
+    calc_y_to_curr_floor(&posY, 1.f, 200.f, &focusY, 0.9f, 200.f);
+    focus_on_mario(c->focus, pos, posY + 125.f, focusY + 125.f, dist, sFreeCamPitch, sFreeCamYaw);
+    collide_with_walls(pos, 10.f, 80.f);
+    floorY = find_floor_height(pos[0], pos[1] + 100.f, pos[2]);
+    if (floorY > FLOOR_LOWER_LIMIT && pos[1] < floorY + 75.f) {
+        pos[1] = floorY + 75.f;
+    }
+
+    vec3f_copy(c->pos, pos);
+    c->nextYaw = sFreeCamYaw;
+    gLakituState.posHSpeed = 0.28f;
+    gLakituState.posVSpeed = 0.28f;
+}
+#endif
+
 /**
  * The main camera update function.
  * Gets controller input, checks for cutscenes, handles mode changes, and moves the camera
@@ -3077,6 +3158,16 @@ void update_camera(struct Camera *c) {
     if (c->cutscene == 0) {
         sYawSpeed = 0x400;
 
+#ifdef TARGET_GX
+        if (configBetterCamera
+            && c->mode != CAMERA_MODE_C_UP
+            && c->mode != CAMERA_MODE_INSIDE_CANNON
+            && c->mode != CAMERA_MODE_BOSS_FIGHT
+            && c->mode != CAMERA_MODE_SLIDE_HOOT
+            && c->mode != CAMERA_MODE_FIXED) {
+            mode_better_camera(c);
+        } else
+#endif
         if (sSelectionFlags & CAM_MODE_MARIO_ACTIVE) {
             switch (c->mode) {
                 case CAMERA_MODE_BEHIND_MARIO:

@@ -2689,7 +2689,7 @@ static void render_wii_options_menu(void) {
     }
 
     if (moveDir != 0) {
-        sWiiOptionsCursor = (sWiiOptionsCursor + moveDir + 3) % 3;
+        sWiiOptionsCursor = (sWiiOptionsCursor + moveDir + 4) % 4;
         sWiiOptionsCooldown = 8;
         play_sound(SOUND_MENU_CHANGE_SELECT, gDefaultSoundArgs);
     }
@@ -2710,6 +2710,9 @@ static void render_wii_options_menu(void) {
         } else if (sWiiOptionsCursor == 2) {
             config60Fps = !config60Fps;
             changed = 1;
+        } else if (sWiiOptionsCursor == 3) {
+            configBetterCamera = !configBetterCamera;
+            changed = 1;
         }
         sWiiOptionsCooldown = 10;
         play_sound(SOUND_MENU_CHANGE_SELECT, gDefaultSoundArgs);
@@ -2722,18 +2725,21 @@ static void render_wii_options_menu(void) {
         gfx_gx_wm_request_video_reconfig();
     }
 
-    print_text(88, 184, "WII OPTIONS");
+    print_text(88, 192, "WII OPTIONS");
 
-    print_text(42, 140, (sWiiOptionsCursor == 0) ? "+ MODE" : "  MODE");
-    print_text(196, 140, sVideoModeNames[configWiiVideoMode % 4]);
+    print_text(42, 152, (sWiiOptionsCursor == 0) ? "+ MODE" : "  MODE");
+    print_text(196, 152, sVideoModeNames[configWiiVideoMode % 4]);
 
-    print_text(42, 112, (sWiiOptionsCursor == 1) ? "+ WIDTH" : "  WIDTH");
-    print_text(196, 112, configWiiViWidth720 ? "720" : "640");
+    print_text(42, 126, (sWiiOptionsCursor == 1) ? "+ WIDTH" : "  WIDTH");
+    print_text(196, 126, configWiiViWidth720 ? "720" : "640");
 
-    print_text(42, 84, (sWiiOptionsCursor == 2) ? "+ 60 FPS" : "  60 FPS");
-    print_text(196, 84, config60Fps ? "ON" : "OFF");
+    print_text(42, 100, (sWiiOptionsCursor == 2) ? "+ 60 FPS" : "  60 FPS");
+    print_text(196, 100, config60Fps ? "ON" : "OFF");
 
-    print_text(46, 36, "A CHANGE   R BACK");
+    print_text(42, 74, (sWiiOptionsCursor == 3) ? "+ CAMERA" : "  CAMERA");
+    print_text(196, 74, configBetterCamera ? "FREE" : "CLASSIC");
+
+    print_text(46, 32, "A CHANGE   R BACK");
     render_text_labels();
 
     if (gPlayer3Controller->buttonPressed & (B_BUTTON | R_TRIG | START_BUTTON)) {

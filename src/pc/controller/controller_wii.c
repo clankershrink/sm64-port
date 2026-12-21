@@ -115,17 +115,28 @@ static void controller_wii_read(OSContPad *pad)
         bool inverted_look = false;
         s8 deadzone = 10;
 
-        s8 ssx = data.classic.rjs.pos.x - data.classic.rjs.center.x;
-        s8 ssy = data.classic.rjs.pos.y - data.classic.rjs.center.y;
+        s8 ssx = scale_joystick_axis(
+            data.classic.rjs.pos.x, data.classic.rjs.center.x, data.classic.rjs.min.x,
+            data.classic.rjs.max.x);
+        s8 ssy = scale_joystick_axis(
+            data.classic.rjs.pos.y, data.classic.rjs.center.y, data.classic.rjs.min.y,
+            data.classic.rjs.max.y);
 
-        if (ssx > deadzone)
-            pad->button |= inverted_look ? L_CBUTTONS : R_CBUTTONS;
-        if (ssx < -deadzone)
-            pad->button |= inverted_look ? R_CBUTTONS : L_CBUTTONS;
-        if (ssy > deadzone)
-            pad->button |= inverted_look ? D_CBUTTONS : U_CBUTTONS;
-        if (ssy < -deadzone)
-            pad->button |= inverted_look ? U_CBUTTONS : D_CBUTTONS;
+        if (configBetterCamera) {
+            if (ssx > deadzone || ssx < -deadzone)
+                gRightStickX = ssx;
+            if (ssy > deadzone || ssy < -deadzone)
+                gRightStickY = ssy;
+        } else {
+            if (ssx > deadzone)
+                pad->button |= inverted_look ? L_CBUTTONS : R_CBUTTONS;
+            if (ssx < -deadzone)
+                pad->button |= inverted_look ? R_CBUTTONS : L_CBUTTONS;
+            if (ssy > deadzone)
+                pad->button |= inverted_look ? D_CBUTTONS : U_CBUTTONS;
+            if (ssy < -deadzone)
+                pad->button |= inverted_look ? U_CBUTTONS : D_CBUTTONS;
+        }
     }
 }
 
